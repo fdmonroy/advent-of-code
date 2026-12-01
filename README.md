@@ -4,16 +4,16 @@ Solutions for https://adventofcode.com, one directory per year. The 2026 event r
 
 ## Setup
 
-1. `uv sync` creates the environment from `uv.lock`.
-2. `scripts/aoc-token.sh` reads `AOC_SESSION` from `~/workspace/dotfiles/.env` and caches it at `~/.config/aocd/token`, where `aocd` looks it up. Shells never source the dotfiles `.env`, so the token file is the delivery path. Rerun it after rotating the session token.
+1. `make setup` creates the environment from `uv.lock` and arms the ruff hook on commit.
+2. `make token` caches the session token: `scripts/aoc-token.sh` reads `AOC_SESSION` from `~/workspace/dotfiles/.env` into `~/.config/aocd/token`, where `aocd` looks it up. Shells never source the dotfiles `.env`, so the token file is the delivery path. Rerun it after rotating the session token.
 3. `uv add <package>` installs new dependencies; `uv run` syncs the environment automatically before running.
-4. `git config core.hooksPath .githooks` activates the ruff lint hook on every commit.
+4. `make help` lists every target.
 
 ## Daily loop
 
 1. Read the puzzle at https://adventofcode.com/2026/day/N.
 2. Solve in `2026/dayNN.py`. The input arrives through `aocd`, fetched once and then served from its cache under `~/.config/aocd`.
-3. Run with `uv run 2026/dayNN.py`.
+3. Run with `make dayNN`.
 4. Submit on the site, or call `aocd.submit(answer, part="a")`, which refuses duplicate and already rejected answers.
 
 ## Rules

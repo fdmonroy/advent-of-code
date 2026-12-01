@@ -2,4 +2,4 @@
 # Lints the whole project so unstaged edits cannot hide behind a clean index.
 set -euo pipefail
 
-uv run ruff check . && uv run ruff format --check .
+make lint
