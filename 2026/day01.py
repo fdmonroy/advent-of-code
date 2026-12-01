@@ -1,6 +1,7 @@
 """Day 1: https://adventofcode.com/2026/day/1."""
 
 import math
+import heapq
 from aocd import get_data
 from collections import Counter
 
@@ -22,8 +23,22 @@ def part_a(text: str) -> str:
 
 
 def part_b(text: str) -> str:
-    return
-    # raise NotImplementedError
+    # Parse the input
+    ids = [int(id) for id in text.split()]
+
+    # Retrieve frequencies
+    frequencies = Counter(ids).items()
+
+    # Get 3 least common
+    heap = []
+    for name, priority in frequencies:
+        heapq.heappush(heap, (priority, name))
+    least_common = [val for freq, val in heapq.nsmallest(3, heap)]
+
+    # Multiply the numbers and return
+    ans = str(math.prod(least_common))
+
+    return ans
 
 
 if __name__ == "__main__":
