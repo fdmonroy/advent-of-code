@@ -7,12 +7,19 @@ from collections import Counter
 from aocd import get_data
 
 
-def part_a(text: str) -> str:
+def get_counter_from_data(text: str) -> Counter[int]:
     # Parse the input
     ids = [int(id) for id in text.split()]
 
     # Retrieve frequencies
     counter = Counter(ids)
+
+    return counter
+
+
+def part_a(text: str) -> str:
+    # Get counter
+    counter = get_counter_from_data(text)
 
     # Get 3 most common
     most_common = [val for val, freq in counter.most_common(3)]
@@ -24,17 +31,13 @@ def part_a(text: str) -> str:
 
 
 def part_b(text: str) -> str:
-    # Parse the input
-    ids = [int(id) for id in text.split()]
-
-    # Retrieve frequencies
-    frequencies = Counter(ids).items()
+    # Get counter
+    counter = get_counter_from_data(text)
 
     # Get 3 least common
-    heap = []
-    for name, priority in frequencies:
-        heapq.heappush(heap, (priority, name))
-    least_common = [val for freq, val in heapq.nsmallest(3, heap)]
+    least_common = [
+        val for val, _ in heapq.nsmallest(3, counter.items(), key=lambda item: item[1])
+    ]
 
     # Multiply the numbers and return
     ans = str(math.prod(least_common))
