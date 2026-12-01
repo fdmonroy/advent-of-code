@@ -7,6 +7,7 @@ Solutions for https://adventofcode.com, one directory per year. The 2026 event r
 1. `uv sync` creates the environment from `uv.lock`.
 2. `scripts/aoc-token.sh` reads `AOC_SESSION` from `~/workspace/dotfiles/.env` and caches it at `~/.config/aocd/token`, where `aocd` looks it up. Shells never source the dotfiles `.env`, so the token file is the delivery path. Rerun it after rotating the session token.
 3. `uv add <package>` installs new dependencies; `uv run` syncs the environment automatically before running.
+4. `git config core.hooksPath .githooks` activates the ruff lint hook on every commit.
 
 ## Daily loop
 
