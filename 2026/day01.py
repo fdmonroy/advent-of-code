@@ -6,8 +6,6 @@ from collections import Counter
 
 from aocd import get_data
 
-data = get_data(day=1, year=2026)
-
 
 def part_a(text: str) -> str:
     # Parse the input
@@ -45,5 +43,6 @@ def part_b(text: str) -> str:
 
 
 if __name__ == "__main__":
+    data = get_data(day=1, year=2026)
     print(part_a(data))
     print(part_b(data))
