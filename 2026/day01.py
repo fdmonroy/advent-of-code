@@ -14,6 +14,8 @@ def part_a(text: str) -> str:
 
     # Retrieve frequencies
     counter = Counter(ids)
+
+    # Get 3 most common
     most_common = [val for val, freq in counter.most_common(3)]
 
     # Multiply the numbers and return
