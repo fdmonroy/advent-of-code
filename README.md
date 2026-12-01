@@ -4,14 +4,15 @@ Solutions for https://adventofcode.com/2026. This event runs 12 days (December 1
 
 ## Setup
 
-1. `uv venv && uv pip install -r requirements.txt`
+1. `uv sync` creates the environment from `uv.lock`.
 2. `scripts/aoc-token.sh` reads `AOC_SESSION` from `~/workspace/dotfiles/.env` and caches it at `~/.config/aocd/token`, where `aocd` looks it up. Shells never source the dotfiles `.env`, so the token file is the delivery path. Rerun it after rotating the session token.
+3. `uv add <package>` installs new dependencies; `uv run` syncs the environment automatically before running.
 
 ## Daily loop
 
 1. Read the puzzle at https://adventofcode.com/2026/day/N.
 2. Solve in `dayNN.py`. The input arrives through `aocd`, fetched once and then served from its cache under `~/.config/aocd`.
-3. Run with `.venv/bin/python dayNN.py`.
+3. Run with `uv run dayNN.py`.
 4. Submit on the site, or call `aocd.submit(answer, part="a")`, which refuses duplicate and already rejected answers.
 
 ## Rules
