@@ -5,3 +5,8 @@ requires-python = ">=3.13"
 dependencies = [
     "advent-of-code-data>=2.2.1",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
