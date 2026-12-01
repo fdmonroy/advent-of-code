@@ -23,5 +23,6 @@ token: ## Cache the aocd session token from the dotfiles .env
 clean: ## Remove the virtual environment and bytecode caches
 	rm -rf .venv 2026/__pycache__ __pycache__
 
-day%: ## Run one day's solution, e.g. make day01
-	uv run 2026/day$*.py
+day%: ## Run one day's solution in the latest year, e.g. make day01
+	@year="$$(ls -d 20?? | sort | tail -1)"; \
+	uv run "$$year/day$*.py"
