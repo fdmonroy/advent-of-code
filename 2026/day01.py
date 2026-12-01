@@ -1,9 +1,10 @@
 """Day 1: https://adventofcode.com/2026/day/1."""
 
-import math
 import heapq
-from aocd import get_data
+import math
 from collections import Counter
+
+from aocd import get_data
 
 data = get_data(day=1, year=2026)
 
