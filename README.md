@@ -23,3 +23,4 @@ Setup details are in `agents/aoc-2026/research.md`.
 - Do not commit puzzle text or inputs.
 - Do not commit the session token.
 - Do not send automated requests outside `aocd`.
+- Have fun!
