@@ -4,7 +4,6 @@ from collections import Counter
 
 from aocd import get_data
 
-WAYPOINTS = ["r", "o", "y", "g", "b", "v"]
 WAYPOINT_POS = {"r": 1, "o": 2, "y": 3, "g": 4, "b": 5, "v": 6}
 
 
@@ -18,11 +17,9 @@ def setup(text: str) -> str:
 
 
 def traverse(wp1: str, wp2: str) -> int:
-    return (
-        WAYPOINT_POS[wp1] - WAYPOINT_POS[wp2] + 6
-        if WAYPOINT_POS[wp1] >= WAYPOINT_POS[wp2]
-        else 0
-    )
+    distance = WAYPOINT_POS[wp2] - WAYPOINT_POS[wp1]
+    distance += 6 if WAYPOINT_POS[wp1] >= WAYPOINT_POS[wp2] else 0
+    return distance
 
 
 def part_a(text: str) -> str:
@@ -41,23 +38,18 @@ def part_b(text: str) -> str:
 
     # Get frequencies
     counter = Counter(waypoints)
-    greedy = sorted(counter.keys(), key=lambda x: WAYPOINT_POS[x], reverse=True)
+    unique_waypoints = sorted(counter.keys(), key=lambda x: WAYPOINT_POS[x])
 
-    # Traverse
+    # Traverse greedily
     distance = 0
-    greedy_idx = 0
-    for i in range(len(WAYPOINTS)):
-        curr = WAYPOINTS[i]
-        if curr not in counter:
-            continue
-
-        # Get next waypoint greedily
-        _next = greedy[greedy_idx]
-        greedy_idx += 1
-
-        # Calculate distance
+    m = len(unique_waypoints)
+    for i in range(m):
+        curr_idx, next_idx = -i, -i - 1
+        curr = unique_waypoints[curr_idx]
         distance += (counter.get(curr) - 1) * 6
-        distance += traverse(curr, _next)
+        if i + 1 != m:
+            _next = unique_waypoints[next_idx]
+            distance += traverse(curr, _next)
 
     return distance
 
