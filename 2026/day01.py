@@ -4,7 +4,7 @@ import heapq
 import math
 from collections import Counter
 
-from aocd import get_data
+import aocd
 
 
 def get_counter_from_data(text: str) -> Counter[int]:
@@ -46,6 +46,10 @@ def part_b(text: str) -> str:
 
 
 if __name__ == "__main__":
-    data = get_data(day=1, year=2026)
-    print(part_a(data))
-    print(part_b(data))
+    data = aocd.get_data(day=1, year=2026)
+    ans_a = part_a(data)
+    print(ans_a)
+    # aocd.submit(ans_a, part="a", day=1, year=2026)
+    ans_b = part_b(data)
+    print(ans_b)
+    # aocd.submit(ans_b, part="b", day=1, year=2026)
