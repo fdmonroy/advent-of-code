@@ -5,7 +5,7 @@ This repository holds solutions for https://adventofcode.com, one directory per 
 ## Setup
 
 1. Run `make setup` to create the environment from `uv.lock` and enable the commit hook.
-2. Run `make token` to copy `AOC_SESSION` from `~/workspace/dotfiles/.env` to `~/.config/aocd/token`. Run it again after you rotate the token.
+2. Run `make token` to copy `AOC_SESSION` token into `~/.config/aocd/token`.
 3. Run `uv add <package>` to add a dependency.
 4. Run `make help` to list all targets.
 
