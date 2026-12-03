@@ -34,3 +34,7 @@ Naive approach is to sort the text characters by the "roygbv" order, which will 
 - transition(wp1, wp2): same logic as part 1
 
 TC: O(n). SC: O(n), auxiliary O(1).
+
+## Day 3
+
+Natural and artifical woods. Artificial can be spotted from patterns,
