@@ -9,12 +9,10 @@ import aocd
 
 def get_counter_from_data(text: str) -> Counter[int]:
     # Parse the input
-    ids = [int(id) for id in text.split()]
+    ids = [int(token) for token in text.split()]
 
     # Retrieve frequencies
-    counter = Counter(ids)
-
-    return counter
+    return Counter(ids)
 
 
 def part_a(text: str) -> str:
@@ -25,9 +23,7 @@ def part_a(text: str) -> str:
     most_common = [val for val, freq in counter.most_common(3)]
 
     # Multiply the numbers and return
-    ans = str(math.prod(most_common))
-
-    return ans
+    return str(math.prod(most_common))
 
 
 def part_b(text: str) -> str:
@@ -40,9 +36,7 @@ def part_b(text: str) -> str:
     ]
 
     # Multiply the numbers and return
-    ans = str(math.prod(least_common))
-
-    return ans
+    return str(math.prod(least_common))
 
 
 if __name__ == "__main__":
