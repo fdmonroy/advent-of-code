@@ -1,6 +1,5 @@
 """Day 3: https://adventofcode.com/2026/day/3."""
 
-import math
 from collections import defaultdict
 from enum import Enum
 
@@ -16,66 +15,59 @@ def setup(text: str) -> list[list[bool]]:
     return [[1 if char == "#" else 0 for char in row] for row in text.split()]
 
 
-def percent_to_angle(percent: float) -> float:
-    raise NotImplementedError
+def to_indexes(point: tuple[float, float], n: int) -> tuple[int, int]:
+    center = (n - 1) / 2
+    return (round(point[0] + center), round(-point[1] + center))
 
 
-def to_indexes(point: tuple[int, int], n: int) -> tuple[int, int]:
-    offset = 0.5 if n % 2 == 0 else 0
-    indexes = (point[0] + n / 2 - offset, (-1 * point[1]) + n / 2 - offset)
-    return indexes
-
-
-def to_point(i: int, j: int, n: int) -> tuple[int, int]:
-    offset = 0.5 if n % 2 == 0 else 0
-    return (i - n / 2 + offset, (j - n / 2 + offset) * -1)
+def to_point(i: int, j: int, n: int) -> tuple[float, float]:
+    center = (n - 1) / 2
+    return (i - center, -(j - center))
 
 
 def rotate_point(
-    point: tuple[int, int], step: int = 0, direction: Direction = Direction.CLOCKWISE
-) -> tuple[int, int]:
-    steps = max(abs(point[0]), abs(point[1])) * 2 - 1
-    print(f"Steps: {steps}")
-    angle = (step * 90) / steps
-    angle *= -1 if direction == Direction.CLOCKWISE else 1
-    theta = math.radians(angle)
-    # print(f"Steps: {steps}, Theta: {theta}")
-    cos_a = math.cos(theta)
-    sin_a = math.sin(theta)
-    return (
-        point[0] * cos_a - point[1] * sin_a,
-        point[0] * sin_a + point[1] * cos_a,
-    )
+    point: tuple[float, float],
+    step: int = 0,
+    direction: Direction = Direction.CLOCKWISE,
+) -> tuple[float, float]:
+    x, y = point
+    r = max(abs(x), abs(y))
+    if r == 0:
+        return point
 
+    steps = 2 * r
+    perimeter = 4 * steps
 
-def snap_point(point: tuple[int, int], n: int) -> tuple[int, int]:
-    # if rotated_point[0] <= 0 and rotated_point[1] >= 0:
-    #     rotated_point = (rotated_point[0], rotated_point[1] - 0.5)
-    # elif rotated_point[0] > 0 and rotated_point[1] >= 0:
-    #     rotated_point = (rotated_point[0] - 0.5, rotated_point[1])
-    dx = (0.5 if point[0] < 0 else -0.5) if False else 0
-    dy = (0.5 if point[1] < 0 else -0.5) if False else 0
-    snapped_point = (round(point[0] + dx), round(point[1] + dy))
-    return snapped_point
+    if y == r and x < r:
+        t = x + r
+    elif x == r and y > -r:
+        t = steps + (r - y)
+    elif y == -r and x > -r:
+        t = 2 * steps + (r - x)
+    else:
+        t = 3 * steps + (y + r)
+
+    delta = step if direction == Direction.CLOCKWISE else -step
+    t_new = (t + delta) % perimeter
+
+    if t_new < steps:
+        return (-r + t_new, r)
+    if t_new < 2 * steps:
+        return (r, r - (t_new - steps))
+    if t_new < 3 * steps:
+        return (r - (t_new - 2 * steps), -r)
+    return (-r, -r + (t_new - 3 * steps))
 
 
 def rotate_indexes(
     i: int, j: int, n: int, step: int = 0, direction: Direction = Direction.CLOCKWISE
 ) -> tuple[int, int]:
-    print(f"Indexes: ({i}, {j})\nStep: {step}")
     point = to_point(i, j, n)
     rotated_point = rotate_point(point, step, direction)
-    # snapped_point = snap_point(rotated_point, n)
-    indexes = to_indexes(rotated_point, n)
-    print(f"Point: {point}")
-    print(f"Rotated Point{rotated_point}")
-    # print(f"Snapped Point: {snapped_point}")
-    print(f"New Indexes: {indexes}")
-    return indexes
+    return to_indexes(rotated_point, n)
 
 
 def count_squares(grid: list[list[bool]], offset: int = 0) -> int:
-    # Validate input
     m, n = len(grid), len(grid[0])
     if not m == n:
         raise ValueError(f"Expected grid to be squared but got dimensions ({m}, {n}).")
@@ -123,19 +115,12 @@ if __name__ == "__main__":
     # print(ans_a)
     # aocd.submit(ans_a, part="a", day=3, year=2026)
     print(rotate_indexes(1, 1, 5, 0))
-    print()
     print(rotate_indexes(1, 1, 5, 1))
-    print()
     print(rotate_indexes(1, 1, 5, 2))
-    print()
     print(rotate_indexes(1, 1, 5, 3))
-    print()
     print(rotate_indexes(1, 1, 6, 0))
-    print()
     print(rotate_indexes(1, 1, 6, 1))
-    print()
     print(rotate_indexes(1, 1, 6, 2))
-    print()
     print(rotate_indexes(1, 1, 6, 3))
     # ans_b = part_b(data)
     # print(ans_b)
