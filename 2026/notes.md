@@ -37,4 +37,18 @@ TC: O(n). SC: O(n), auxiliary O(1).
 
 ## Day 3
 
-Natural and artifical woods. Artificial can be spotted from patterns,
+Natural and artificial woods. Artificial can be spotted from patterns. Notes in tldraw.
+
+## Day 4
+
+Broken barcodes to be reprinted. Barcodes consist of any of 6 colors `roygbv`. Every color in a print operation consumes one instruction. Every operation prints the same instructions / colors pattern until reaching a provided length. Illegible colors (?) are wildcards, and can hold any color. Goal is minimizing the number of instructions to reconstruct all the broken barcodes.
+
+E.g.: `o??v???y` can be printed in five instructions (printed colors). `ovyvo` with length 7 works because the first full print operation prints `ovyvo`, and the second prints only `ovy` = `ovyvoovy`, which is a valid barcode equivalent to the original one.
+
+First, I’ll use `abcdef` because it’s easier to work with.
+
+If a broken barcode has the shape of a single color with wildcards (`??a??`), then that single color is the shortest instruction. For two distinct colors (`a??b?b`), the lower bound is 2 instructions. Thus, we should try such lower bound greedily, and increase only when the solutions with the lowest instructions have been discarded. That is, `ab` and `ba` first. A candidate barcode is discarded if `candidate[i] != broken[i] and broken[i] != “?”`.
+
+The brute-force solution traverses and prunes a decision tree using only the unique colors in the broken barcode. Given that we are guaranteed an answer, using the provided positions can be reliable to prune branches. E.g.: in `r?vbr?r?`, since `barcode[2]=v` and `barcode[6]=r`, then `length != 4`. The efficient checks run first for non-wildcard colors within our minimal length, and only all pass, then for replacing wildcards. Worst case scenario is `roygbv`.
+
+Given two fixed colors in a barcode input, like A at `i` and B at `j`, if `(j+1) % (i+1) == 0`, then length `i+1` is not a solution. Using this property, we can save every `i` into a candidate set of instructions, and compare every fixed color `j` against the previously selected `i`s. If incompatible, a new candidate solution is created with a new lowest `i` that enabled compatibility, thus reducing the length of the set and the instructions to follow.
