@@ -39,6 +39,10 @@ TC: O(n). SC: O(n), auxiliary O(1).
 
 Natural and artificial woods. Artificial can be spotted from patterns. Notes in tldraw.
 
+| Wrong Approach (1st attempt)                                          | Optimal Approach                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------- |
+| ![First try: rotating the grid around its center](assets/03-P2-1.svg) | ![Counting tilted squares via corner steps](assets/03-P2-2.svg) |
+
 ## Day 4
 
 Broken barcodes to be reprinted. Barcodes consist of any of 6 colors `roygbv`. Every color in a print operation consumes one instruction. Every operation prints the same instructions / colors pattern until reaching a provided length. Illegible colors (?) are wildcards, and can hold any color. Goal is minimizing the number of instructions to reconstruct all the broken barcodes.
@@ -52,3 +56,7 @@ If a broken barcode has the shape of a single color with wildcards (`??a??`), th
 The brute-force solution traverses and prunes a decision tree using only the unique colors in the broken barcode. Given that we are guaranteed an answer, using the provided positions can be reliable to prune branches. E.g.: in `r?vbr?r?`, since `barcode[2]=v` and `barcode[6]=r`, then `length != 4`. The efficient checks run first for non-wildcard colors within our minimal length, and only all pass, then for replacing wildcards. Worst case scenario is `roygbv`.
 
 Given two fixed colors in a barcode input, like A at `i` and B at `j`, if `(j+1) % (i+1) == 0`, then length `i+1` is not a solution. Using this property, we can save every `i` into a candidate set of instructions, and compare every fixed color `j` against the previously selected `i`s. If incompatible, a new candidate solution is created with a new lowest `i` that enabled compatibility, thus reducing the length of the set and the instructions to follow.
+
+| Wrong Approach (1st attempt)                                | Optimal Approach                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![First try: divisor-based stamp check](assets/04-P1-1.svg) | ![Stacking strip rows of width P into columns](assets/04-P1-2.svg) |
