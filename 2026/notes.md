@@ -60,3 +60,7 @@ Given two fixed colors in a barcode input, like A at `i` and B at `j`, if `(j+1)
 | Wrong Approach (1st attempt)                                | Optimal Approach                                                   |
 | ----------------------------------------------------------- | ------------------------------------------------------------------ |
 | ![First try: divisor-based stamp check](assets/04-P1-1.svg) | ![Stacking strip rows of width P into columns](assets/04-P1-2.svg) |
+
+## Day 5
+
+Time to collect all the smoke. Ok nvm. Time to... microwave...? Ok. Time to backtrack.
