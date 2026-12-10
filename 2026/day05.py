@@ -3,69 +3,9 @@
 import re
 from collections import deque
 from enum import StrEnum, auto
+from typing import Self
 
 import aocd
-
-OPERATOR_PATTERNS = {
-    Operation.ADD: r"\[(\d+)\]",
-    Operation.MULTIPLY: r"\[\*(\d+)\]",
-    Operation.DIVIDE: r"\[/(\d+)\]",
-    Operation.REPLACE: r"\[(\d+)->(\d+)\]",
-    Operation.OCTAL: r"\[oct\]",
-    Operation.BACKSPACE: r"\[bksp\]",
-}
-
-
-OPERATOR_TYPES = {
-    Operator.ADD: OperatorType.SINGLE_DIGIT,
-    Operator.MULTIPLY: OperatorType.SINGLE_DIGIT,
-    Operator.DIVIDE: OperatorType.SINGLE_DIGIT,
-    Operator.REPLACE: OperatorType.DOUBLE_DIGIT,
-    Operator.OCTAL: OperatorType.BOOLEAN,
-    Operator.BACKSPACE: OperatorType.BOOLEAN,
-    Operator.NONE: OperatorType.NONE
-}
-
-
-class Operation:
-    operands: set[int | tuple[int, int] | bool] = set()
-    operator: Operator = Operator.NONE
-    _input: int | None = None
-    result: int | None = None
-
-    def __init__(self, operands: list[int], operator: Operator, _input: int | None = None, result: int | None = None) -> None:
-        self.operands = operands
-        self.operator = operator
-
-
-    def __init__(self) -> None:
-        pass
-
-
-    def __init__(self, button: str) -> None:
-        self.from_button(self, button)
-
-
-    def __init__(self, operation: Operation) -> None:
-        self.operands = operation.operands
-        self.operator = operation.operator
-        self._input = operation._input
-        self.result = operation.result
-
-
-    def from_button(self, button: str) -> None:
-        for operator, pattern in OPERATOR_PATTERNS.items():
-            if match := re.match(pattern, button):
-                self.operator = operator
-                if OPERATOR_TYPES[self.operator] == OperatorType.SINGLE_DIGIT:
-                    self.operands.add(int(match.group(1)))
-                elif OPERATOR_TYPES[self.operator] == OperatorType.DOUBLE_DIGIT:
-                    self.operands.add((int(match.group(1)), int(match.group(2))))
-                elif OPERATOR_TYPES[self.operator] == OperatorType.BOOLEAN:
-                    self.operands.add(True)
-                else:
-                    raise ValueError(f"Invalid input {button}.")
-                break
 
 
 class Operator(StrEnum):
@@ -85,27 +25,93 @@ class OperatorType(StrEnum):
     NONE = auto()
 
 
+OPERATOR_PATTERNS = {
+    Operator.ADD: r"\[(\d+)\]",
+    Operator.MULTIPLY: r"\[\*(\d+)\]",
+    Operator.DIVIDE: r"\[/(\d+)\]",
+    Operator.REPLACE: r"\[(\d+)->(\d+)\]",
+    Operator.OCTAL: r"\[oct\]",
+    Operator.BACKSPACE: r"\[bksp\]",
+}
+
+
+OPERATOR_TYPES = {
+    Operator.ADD: OperatorType.SINGLE_DIGIT,
+    Operator.MULTIPLY: OperatorType.SINGLE_DIGIT,
+    Operator.DIVIDE: OperatorType.SINGLE_DIGIT,
+    Operator.REPLACE: OperatorType.DOUBLE_DIGIT,
+    Operator.OCTAL: OperatorType.BOOLEAN,
+    Operator.BACKSPACE: OperatorType.BOOLEAN,
+    Operator.NONE: OperatorType.NONE,
+}
+
+
+class Operation:
+    operands: set[int | tuple[int, int] | bool]
+    operator: Operator
+    _input: int | None
+    result: int | None
+
+    def __init__(
+        self,
+        operator: Operator = Operator.NONE,
+        operands: set[int | tuple[int, int] | bool] | None = None,
+        _input: int | None = None,
+        result: int | None = None,
+    ) -> None:
+        self.operator = operator
+        self.operands = set() if operands is None else operands
+        self._input = _input
+        self.result = result
+
+    @classmethod
+    def from_button(cls, button: str) -> Self:
+        operation = cls()
+        for operator, pattern in OPERATOR_PATTERNS.items():
+            if match := re.match(pattern, button):
+                operation.operator = operator
+                if OPERATOR_TYPES[operator] == OperatorType.SINGLE_DIGIT:
+                    operation.operands.add(int(match.group(1)))
+                elif OPERATOR_TYPES[operator] == OperatorType.DOUBLE_DIGIT:
+                    operation.operands.add((int(match.group(1)), int(match.group(2))))
+                elif OPERATOR_TYPES[operator] == OperatorType.BOOLEAN:
+                    operation.operands.add(True)
+                else:
+                    raise ValueError(f"Invalid input {button}.")
+                break
+        return operation
+
+    @classmethod
+    def copy(cls, operation: Self) -> Self:
+        return cls(
+            operation.operator,
+            set(operation.operands),
+            operation._input,
+            operation.result,
+        )
+
+
 def setup(text: str) -> list[Operation]:
-    buttons = text.split()
-    operations = [Operation(button) for button in buttons]
-    return operations
+    return [Operation.from_button(button) for button in text.split()]
 
 
 def part_a(text: str) -> str:
     operations = setup(text)
     stack = deque([Operation()])
     while stack:
-        for operation, _set in operations.items():
-            if operation in OPERATOR_TYPES[Operator.SINGLE_DIGIT]:
-                for n in list(_set):
+        for operation in operations:
+            if OPERATOR_TYPES[operation.operator] == OperatorType.SINGLE_DIGIT:
+                for n in list(operation.operands):
                     pass
-            elif operation in OPERATOR_TYPES[Operator.DOUBLE_DIGIT]:
-                for _curr, _next in list(_set):
+            elif OPERATOR_TYPES[operation.operator] == OperatorType.DOUBLE_DIGIT:
+                for _curr, _next in list(operation.operands):
                     pass
-            elif operation in OPERATOR_TYPES[Operator.BOOLEAN] and True in _set:
+            elif OPERATOR_TYPES[operation.operator] == OperatorType.BOOLEAN and (
+                True in operation.operands
+            ):
                 pass
             else:
-                ValueError("Something happened")
+                raise ValueError("Something happened")
         stack.pop()
 
     stack.append()
