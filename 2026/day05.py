@@ -45,7 +45,16 @@ OPERATOR_TYPES = {
     Operator.NONE: OperatorType.NONE,
 }
 
+
+OPERAND_COUNTS = {
+    OperatorType.SINGLE_DIGIT: 1,
+    OperatorType.DOUBLE_DIGIT: 2,
+    OperatorType.BOOLEAN: 1,
+    OperatorType.NONE: 0,
+}
+
 MAX_BUTTON_PRESSES = 3
+
 
 class Operation:
     operator: Operator
@@ -58,41 +67,22 @@ class Operation:
         self,
         operator: Operator = Operator.NONE,
         operands: list[int | bool] | None = None,
-        _input: int | None = None,
+        input_: int | None = None,
         result: int | None = None,
     ) -> None:
         self.operator = operator
-        self.operator_type =  OPERATOR_TYPES[operator]
-        self.operands = list() if operands is None else operands
-        self.input_ = _input
+        self.operator_type = OPERATOR_TYPES[operator]
+        self.operands = [] if operands is None else operands
+        self.input_ = input_
         self.result = result
 
-
     def execute(self) -> None:
-        # Validate
-        match self.operator_type:
-            case OperatorType.SINGLE_DIGIT:
-                if len(self.operands) != 1:
-                    raise ValueError(
-                        f"1 operand required for {self.operation} operation"
-                    )
-            case OperatorType.DOUBLE_DIGIT:
-                if len(self.operands) != 2:
-                    raise ValueError(
-                        f"2 operands required for {self.operation} operation"
-                    )
-            case OperatorType.BOOLEAN:
-                if len(self.operands) != 1:
-                    raise ValueError(
-                        f"1 operand required for {self.operation} operation"
-                    )
-            case OperatorType.NONE:
-                pass
+        self._validate()
         # Execute
         match self.operator:
             case Operator.ADD:
-                _input_str = "" if self.input_ == 0 else str(self.input_)
-                self.result = int(_input_str + str(self.operands[0]))
+                input_str = "" if self.input_ == 0 else str(self.input_)
+                self.result = int(input_str + str(self.operands[0]))
             case Operator.MULTIPLY:
                 self.result = self.input_ * self.operands[0]
             case Operator.DIVIDE:
@@ -100,19 +90,17 @@ class Operation:
             case Operator.REPLACE:
                 self.result = int(
                     str(self.input_).replace(
-                        str(self.operands[0]),
-                        str(self.operands[1])
+                        str(self.operands[0]), str(self.operands[1])
                     )
                 )
             case Operator.OCTAL:
-                self.result = format(self.input_, "o")
+                self.result = int(format(self.input_, "o"))
             case Operator.BACKSPACE:
-                self.result = int(str(self.input_)[:-1])
+                self.result = self.input_ // 10
             case Operator.NONE:
-                pass
+                self.result = self.input_
             case _:
                 raise ValueError("Unknown operator")
-
 
     @classmethod
     def from_button(cls, button: str) -> Self:
@@ -133,7 +121,6 @@ class Operation:
                 break
         return operation
 
-
     @classmethod
     def copy(cls, operation: Self) -> Self:
         return cls(
@@ -143,6 +130,16 @@ class Operation:
             operation.result,
         )
 
+    def _validate(self) -> None:
+        # Validate
+        if self.input_ is None:
+            raise ValueError("Missing input")
+        expected = OPERAND_COUNTS.get(self.operator_type)
+        if len(self.operands) != expected:
+            raise ValueError(
+                f"{expected} operands required for {self.operator} operation"
+            )
+
 
 def setup(text: str) -> list[Operation]:
     return [Operation.from_button(button) for button in text.split()]
@@ -150,7 +147,7 @@ def setup(text: str) -> list[Operation]:
 
 def part_a(text: str) -> str:
     operations = setup(text)
-    stack = deque([(0, Operation())])
+    stack = deque([(0, Operation(input_=0))])
     results = set()
     while stack:
         # Act and backtrack this operation
@@ -164,7 +161,7 @@ def part_a(text: str) -> str:
             next_op = Operation.copy(operation)
             next_op.input_ = curr_op.result
             stack.append((depth + 1, next_op))
-    return sum(results)
+    return str(sum(results))
 
 
 def part_b(text: str) -> str:
