@@ -45,24 +45,74 @@ OPERATOR_TYPES = {
     Operator.NONE: OperatorType.NONE,
 }
 
+MAX_BUTTON_PRESSES = 3
 
 class Operation:
-    operands: set[int | tuple[int, int] | bool]
     operator: Operator
-    _input: int | None
+    operator_type: OperatorType
+    operands: list[int | bool]
+    input_: int | None
     result: int | None
 
     def __init__(
         self,
         operator: Operator = Operator.NONE,
-        operands: set[int | tuple[int, int] | bool] | None = None,
+        operands: list[int | bool] | None = None,
         _input: int | None = None,
         result: int | None = None,
     ) -> None:
         self.operator = operator
-        self.operands = set() if operands is None else operands
-        self._input = _input
+        self.operator_type =  OPERATOR_TYPES[operator]
+        self.operands = list() if operands is None else operands
+        self.input_ = _input
         self.result = result
+
+
+    def execute(self) -> None:
+        # Validate
+        match self.operator_type:
+            case OperatorType.SINGLE_DIGIT:
+                if len(self.operands) != 1:
+                    raise ValueError(
+                        f"1 operand required for {self.operation} operation"
+                    )
+            case OperatorType.DOUBLE_DIGIT:
+                if len(self.operands) != 2:
+                    raise ValueError(
+                        f"2 operands required for {self.operation} operation"
+                    )
+            case OperatorType.BOOLEAN:
+                if len(self.operands) != 1:
+                    raise ValueError(
+                        f"1 operand required for {self.operation} operation"
+                    )
+            case OperatorType.NONE:
+                pass
+        # Execute
+        match self.operator:
+            case Operator.ADD:
+                _input_str = "" if self.input_ == 0 else str(self.input_)
+                self.result = int(_input_str + str(self.operands[0]))
+            case Operator.MULTIPLY:
+                self.result = self.input_ * self.operands[0]
+            case Operator.DIVIDE:
+                self.result = self.input_ // self.operands[0]
+            case Operator.REPLACE:
+                self.result = int(
+                    str(self.input_).replace(
+                        str(self.operands[0]),
+                        str(self.operands[1])
+                    )
+                )
+            case Operator.OCTAL:
+                self.result = format(self.input_, "o")
+            case Operator.BACKSPACE:
+                self.result = int(str(self.input_)[:-1])
+            case Operator.NONE:
+                pass
+            case _:
+                raise ValueError("Unknown operator")
+
 
     @classmethod
     def from_button(cls, button: str) -> Self:
@@ -70,23 +120,26 @@ class Operation:
         for operator, pattern in OPERATOR_PATTERNS.items():
             if match := re.match(pattern, button):
                 operation.operator = operator
+                operation.operator_type = OPERATOR_TYPES[operator]
                 if OPERATOR_TYPES[operator] == OperatorType.SINGLE_DIGIT:
-                    operation.operands.add(int(match.group(1)))
+                    operation.operands.append(int(match.group(1)))
                 elif OPERATOR_TYPES[operator] == OperatorType.DOUBLE_DIGIT:
-                    operation.operands.add((int(match.group(1)), int(match.group(2))))
+                    operation.operands.append(int(match.group(1)))
+                    operation.operands.append(int(match.group(2)))
                 elif OPERATOR_TYPES[operator] == OperatorType.BOOLEAN:
-                    operation.operands.add(True)
+                    operation.operands.append(True)
                 else:
                     raise ValueError(f"Invalid input {button}.")
                 break
         return operation
 
+
     @classmethod
     def copy(cls, operation: Self) -> Self:
         return cls(
             operation.operator,
-            set(operation.operands),
-            operation._input,
+            list(operation.operands),
+            operation.input_,
             operation.result,
         )
 
@@ -97,25 +150,21 @@ def setup(text: str) -> list[Operation]:
 
 def part_a(text: str) -> str:
     operations = setup(text)
-    stack = deque([Operation()])
+    stack = deque([(0, Operation())])
+    results = set()
     while stack:
+        # Act and backtrack this operation
+        depth, curr_op = stack.pop()
+        curr_op.execute()
+        results.add(curr_op.result)
+        # Traverse further in decision tree
+        if depth + 1 > MAX_BUTTON_PRESSES:
+            continue
         for operation in operations:
-            if OPERATOR_TYPES[operation.operator] == OperatorType.SINGLE_DIGIT:
-                for n in list(operation.operands):
-                    pass
-            elif OPERATOR_TYPES[operation.operator] == OperatorType.DOUBLE_DIGIT:
-                for _curr, _next in list(operation.operands):
-                    pass
-            elif OPERATOR_TYPES[operation.operator] == OperatorType.BOOLEAN and (
-                True in operation.operands
-            ):
-                pass
-            else:
-                raise ValueError("Something happened")
-        stack.pop()
-
-    stack.append()
-    return text
+            next_op = Operation.copy(operation)
+            next_op.input_ = curr_op.result
+            stack.append((depth + 1, next_op))
+    return sum(results)
 
 
 def part_b(text: str) -> str:
