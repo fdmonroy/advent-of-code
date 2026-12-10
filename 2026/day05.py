@@ -1,7 +1,7 @@
 """Day 5: https://adventofcode.com/2026/day/5."""
 
 import re
-from collections import deque
+from collections import defaultdict, deque
 from enum import StrEnum, auto
 from typing import Self
 
@@ -148,20 +148,33 @@ def setup(text: str) -> list[Operation]:
 def part_a(text: str) -> str:
     operations = setup(text)
     stack = deque([(0, Operation(input_=0))])
-    results = set()
+    results_by_depth: defaultdict[int, set[int]] = defaultdict(set)
+
     while stack:
         # Act and backtrack this operation
         depth, curr_op = stack.pop()
         curr_op.execute()
-        results.add(curr_op.result)
-        # Traverse further in decision tree
+        # Prune to avoid recalculation
+        prune = False
         if depth + 1 > MAX_BUTTON_PRESSES:
-            continue
-        for operation in operations:
-            next_op = Operation.copy(operation)
-            next_op.input_ = curr_op.result
-            stack.append((depth + 1, next_op))
-    return str(sum(results))
+            prune = True
+        for d in results_by_depth:
+            if d <= depth and curr_op.result in results_by_depth[d]:
+                prune = True
+        # Add result
+        results_by_depth[depth].add(curr_op.result)
+        # Traverse further in decision tree
+        if not prune:
+            for operation in operations:
+                next_op = Operation.copy(operation)
+                next_op.input_ = curr_op.result
+                stack.append((depth + 1, next_op))
+
+    all_results = set()
+    for results in results_by_depth.values():
+        all_results.update(results)
+
+    return str(sum(all_results))
 
 
 def part_b(text: str) -> str:
