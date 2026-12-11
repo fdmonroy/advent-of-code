@@ -54,6 +54,7 @@ OPERAND_COUNTS = {
 }
 
 MAX_BUTTON_PRESSES = 3
+MAX_DISPLAY_DIGITS = 4
 
 
 class Operation:
@@ -188,7 +189,7 @@ def part_b(text: str) -> str:
         curr_op.execute()
         # print(f"Operation {curr_op.operator} with result {curr_op.result}", end=" ")
         # Prune to discard operation with result over 4 digits
-        if len(str(curr_op.result)) > 4:
+        if len(str(curr_op.result)) > MAX_DISPLAY_DIGITS:
             # print("NOT saved")
             continue
         # Prune to avoid recalculation
