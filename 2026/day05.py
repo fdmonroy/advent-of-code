@@ -1,7 +1,7 @@
 """Day 5: https://adventofcode.com/2026/day/5."""
 
 import re
-from collections import defaultdict, deque
+from collections import deque
 from enum import StrEnum, auto
 from typing import Self
 
@@ -15,14 +15,6 @@ class Operator(StrEnum):
     REPLACE = auto()
     OCTAL = auto()
     BACKSPACE = auto()
-    NONE = auto()
-
-
-class OperatorType(StrEnum):
-    SINGLE_DIGIT = auto()
-    DOUBLE_DIGIT = auto()
-    BOOLEAN = auto()
-    NONE = auto()
 
 
 OPERATOR_PATTERNS = {
@@ -35,111 +27,45 @@ OPERATOR_PATTERNS = {
 }
 
 
-OPERATOR_TYPES = {
-    Operator.ADD: OperatorType.SINGLE_DIGIT,
-    Operator.MULTIPLY: OperatorType.SINGLE_DIGIT,
-    Operator.DIVIDE: OperatorType.SINGLE_DIGIT,
-    Operator.REPLACE: OperatorType.DOUBLE_DIGIT,
-    Operator.OCTAL: OperatorType.BOOLEAN,
-    Operator.BACKSPACE: OperatorType.BOOLEAN,
-    Operator.NONE: OperatorType.NONE,
-}
-
-
-OPERAND_COUNTS = {
-    OperatorType.SINGLE_DIGIT: 1,
-    OperatorType.DOUBLE_DIGIT: 2,
-    OperatorType.BOOLEAN: 1,
-    OperatorType.NONE: 0,
-}
-
 MAX_BUTTON_PRESSES = 3
 MAX_DISPLAY_DIGITS = 4
+MAX_DISPLAY_VALUE = 10**MAX_DISPLAY_DIGITS - 1
 
 
 class Operation:
     operator: Operator
-    operator_type: OperatorType
-    operands: list[int | bool]
-    input_: int | None
-    result: int | None
+    operands: list[int]
 
-    def __init__(
-        self,
-        operator: Operator = Operator.NONE,
-        operands: list[int | bool] | None = None,
-        input_: int | None = None,
-        result: int | None = None,
-    ) -> None:
+    def __init__(self, operator: Operator, operands: list[int]) -> None:
         self.operator = operator
-        self.operator_type = OPERATOR_TYPES[operator]
-        self.operands = [] if operands is None else operands
-        self.input_ = input_
-        self.result = result
+        self.operands = operands
 
-    def execute(self) -> None:
-        self._validate()
-        # Execute
+    def apply(self, value: int) -> int:
         match self.operator:
             case Operator.ADD:
-                input_str = "" if self.input_ == 0 else str(self.input_)
-                self.result = int(input_str + str(self.operands[0]))
+                input_str = "" if value == 0 else str(value)
+                return int(input_str + str(self.operands[0]))
             case Operator.MULTIPLY:
-                self.result = self.input_ * self.operands[0]
+                return value * self.operands[0]
             case Operator.DIVIDE:
-                self.result = self.input_ // self.operands[0]
+                return value // self.operands[0]
             case Operator.REPLACE:
-                self.result = int(
-                    str(self.input_).replace(
-                        str(self.operands[0]), str(self.operands[1])
-                    )
+                return int(
+                    str(value).replace(str(self.operands[0]), str(self.operands[1]))
                 )
             case Operator.OCTAL:
-                self.result = int(format(self.input_, "o"))
+                return int(format(value, "o"))
             case Operator.BACKSPACE:
-                self.result = self.input_ // 10
-            case Operator.NONE:
-                self.result = self.input_
+                return value // 10
             case _:
                 raise ValueError("Unknown operator")
 
     @classmethod
     def from_button(cls, button: str) -> Self:
-        operation = cls()
         for operator, pattern in OPERATOR_PATTERNS.items():
             if match := re.match(pattern, button):
-                operation.operator = operator
-                operation.operator_type = OPERATOR_TYPES[operator]
-                if OPERATOR_TYPES[operator] == OperatorType.SINGLE_DIGIT:
-                    operation.operands.append(int(match.group(1)))
-                elif OPERATOR_TYPES[operator] == OperatorType.DOUBLE_DIGIT:
-                    operation.operands.append(int(match.group(1)))
-                    operation.operands.append(int(match.group(2)))
-                elif OPERATOR_TYPES[operator] == OperatorType.BOOLEAN:
-                    operation.operands.append(True)
-                else:
-                    raise ValueError(f"Invalid input {button}.")
-                break
-        return operation
-
-    @classmethod
-    def copy(cls, operation: Self) -> Self:
-        return cls(
-            operation.operator,
-            list(operation.operands),
-            operation.input_,
-            operation.result,
-        )
-
-    def _validate(self) -> None:
-        # Validate
-        if self.input_ is None:
-            raise ValueError("Missing input")
-        expected = OPERAND_COUNTS.get(self.operator_type)
-        if len(self.operands) != expected:
-            raise ValueError(
-                f"{expected} operands required for {self.operator} operation"
-            )
+                return cls(operator, [int(group) for group in match.groups()])
+        raise ValueError(f"Invalid input {button}.")
 
 
 def setup(text: str) -> list[Operation]:
@@ -148,60 +74,42 @@ def setup(text: str) -> list[Operation]:
 
 def part_a(text: str) -> str:
     operations = setup(text)
-    stack = deque([(0, Operation(input_=0))])
-    results_by_depth: defaultdict[int, set[int]] = defaultdict(set)
+    stack = deque([(0, 0)])
+    results: set[int] = set()
+    smallest_depth: dict[int, int] = {}
 
     while stack:
-        # Act and backtrack this operation
-        depth, curr_op = stack.pop()
-        curr_op.execute()
-        # Prune to avoid recalculation
-        prune = False
-        if depth + 1 > MAX_BUTTON_PRESSES:
-            prune = True
-        for d in results_by_depth:
-            if d <= depth and curr_op.result in results_by_depth[d]:
-                prune = True
-        # Add result
-        results_by_depth[depth].add(curr_op.result)
-        # Traverse further in decision tree
-        if not prune:
-            for operation in operations:
-                next_op = Operation.copy(operation)
-                next_op.input_ = curr_op.result
-                stack.append((depth + 1, next_op))
+        depth, value = stack.pop()
+        results.add(value)
+        if depth >= MAX_BUTTON_PRESSES:
+            continue
+        # A value already reached at the same or a smaller depth
+        # cannot reach anything new.
+        if value in smallest_depth and smallest_depth[value] <= depth:
+            continue
+        smallest_depth[value] = depth
+        for operation in operations:
+            stack.append((depth + 1, operation.apply(value)))
 
-    all_results = set()
-    for results in results_by_depth.values():
-        all_results.update(results)
-
-    return str(sum(all_results))
+    return str(sum(results))
 
 
 def part_b(text: str) -> str:
     operations = setup(text)
-    stack = deque([(0, Operation(input_=0))])
+    stack = deque([0])
     results: set[int] = set()
 
     while stack:
-        # Act and backtrack this operation
-        depth, curr_op = stack.pop()
-        curr_op.execute()
-        # Prune to discard operation with result over 4 digits
-        if len(str(curr_op.result)) > MAX_DISPLAY_DIGITS:
+        value = stack.pop()
+        if value > MAX_DISPLAY_VALUE:
             continue
-        # Prune to avoid recalculation
-        prune = False
-        if curr_op.result in results:
-            prune = True
-        # Add result
-        results.add(curr_op.result)
-        # Traverse further in decision tree
-        if not prune:
-            for operation in operations:
-                next_op = Operation.copy(operation)
-                next_op.input_ = curr_op.result
-                stack.append((depth + 1, next_op))
+        # With no press limit, reaching a value once covers
+        # every future visit of it.
+        if value in results:
+            continue
+        results.add(value)
+        for operation in operations:
+            stack.append(operation.apply(value))
 
     return str(sum(results))
 
