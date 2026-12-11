@@ -178,7 +178,34 @@ def part_a(text: str) -> str:
 
 
 def part_b(text: str) -> str:
-    raise NotImplementedError
+    operations = setup(text)
+    stack = deque([(0, Operation(input_=0))])
+    results: set[int] = set()
+
+    while stack:
+        # Act and backtrack this operation
+        depth, curr_op = stack.pop()
+        curr_op.execute()
+        # print(f"Operation {curr_op.operator} with result {curr_op.result}", end=" ")
+        # Prune to discard operation with result over 4 digits
+        if len(str(curr_op.result)) > 4:
+            # print("NOT saved")
+            continue
+        # Prune to avoid recalculation
+        prune = False
+        if curr_op.result in results:
+            prune = True
+        # Add result
+        results.add(curr_op.result)
+        # print("DID save")
+        # Traverse further in decision tree
+        if not prune:
+            for operation in operations:
+                next_op = Operation.copy(operation)
+                next_op.input_ = curr_op.result
+                stack.append((depth + 1, next_op))
+
+    return str(sum(results))
 
 
 if __name__ == "__main__":
@@ -186,6 +213,6 @@ if __name__ == "__main__":
     ans_a = part_a(data)
     print(ans_a)
     # aocd.submit(ans_a, part="a", day=5, year=2026)
-    # ans_b = part_b(data)
-    # print(ans_b)
+    ans_b = part_b(data)
+    print(ans_b)
     # aocd.submit(ans_b, part="b", day=5, year=2026)
