@@ -187,10 +187,8 @@ def part_b(text: str) -> str:
         # Act and backtrack this operation
         depth, curr_op = stack.pop()
         curr_op.execute()
-        # print(f"Operation {curr_op.operator} with result {curr_op.result}", end=" ")
         # Prune to discard operation with result over 4 digits
         if len(str(curr_op.result)) > MAX_DISPLAY_DIGITS:
-            # print("NOT saved")
             continue
         # Prune to avoid recalculation
         prune = False
@@ -198,7 +196,6 @@ def part_b(text: str) -> str:
             prune = True
         # Add result
         results.add(curr_op.result)
-        # print("DID save")
         # Traverse further in decision tree
         if not prune:
             for operation in operations:
@@ -213,7 +210,7 @@ if __name__ == "__main__":
     data = aocd.get_data(day=5, year=2026)
     ans_a = part_a(data)
     print(ans_a)
-    # aocd.submit(ans_a, part="a", day=5, year=2026)
+    aocd.submit(ans_a, part="a", day=5, year=2026)
     ans_b = part_b(data)
     print(ans_b)
-    # aocd.submit(ans_b, part="b", day=5, year=2026)
+    aocd.submit(ans_b, part="b", day=5, year=2026)
