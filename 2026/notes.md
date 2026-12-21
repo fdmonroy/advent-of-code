@@ -64,3 +64,7 @@ Given two fixed colors in a barcode input, like A at `i` and B at `j`, if `(j+1)
 ## Day 5
 
 Time to collect all the smoke. Ok nvm. Time to... microwave...? Ok. Time to backtrack.
+
+## Day 6
+
+Orthogonally connected lights in a grid. Edges are provided as an adjacency list of an undirected graph. When properly connected correctly, the grid will always one exact light ID in its center. Meaning that the grid always has a size of N x N, where N is odd. Assuming that the instruction manual contains an adjacency list entry of for every light in the grid, the size of the grid is N = sqrt(n), where n is the total number of unique IDs / entries in the list, and the center is at row and column with index (N//2, N//2).
