@@ -71,11 +71,13 @@ def local_coords(adj: dict[int, set[int]], ids: Iterable[int]) -> list[Point]:
     points: list[Point] = []
     for id_ in ids:
         dist_a, dist_b = lights_distance(adj, a, id_), lights_distance(adj, b, id_)
-        points.append((((dist_a + dist_b - (size - 1)) // 2), (dist_a - dist_b + (size - 1)) // 2))
+        row = (dist_a + dist_b - (size - 1)) // 2
+        col = (dist_a - dist_b + (size - 1)) // 2
+        points.append((row, col))
     return points
 
 
-def orient_point(point: Point, is_swapped: bool, dr: int, dc: int) -> Point:
+def orient_point(point: Point, dr: int, dc: int, *, is_swapped: bool) -> Point:
     row, col = point
     if is_swapped:
         row, col = col, row
@@ -86,7 +88,10 @@ def get_transform(
     local_points: list[Point], global_points: list[Point]
 ) -> tuple[bool, int, int, int, int]:
     if len(local_points) != len(global_points):
-        raise ValueError(f"length of local_points ({len(local_points)}) doesn't match length of global_points ({len(global_points)})")
+        raise ValueError(
+            f"length of local_points ({len(local_points)}) "
+            f"doesn't match length of global_points ({len(global_points)})"
+        )
     n = len(local_points)
     if n < 1:
         raise ValueError("Should provide at least 1 point")
@@ -98,11 +103,15 @@ def get_transform(
                 x, y = global_points[0]
                 dr = -1 if is_row_mirrored else 1
                 dc = -1 if is_col_mirrored else 1
-                trow, tcol = orient_point(local_points[0], is_swapped, dr, dc)
+                trow, tcol = orient_point(
+                    local_points[0], dr, dc, is_swapped=is_swapped
+                )
                 ox, oy = x - trow, y - tcol
                 match = True
-                for (lr, lc), (gx, gy) in zip(local_points[1:], global_points[1:]):
-                    u, v = orient_point((lr, lc), is_swapped, dr, dc)
+                for (lr, lc), (gx, gy) in zip(
+                    local_points[1:], global_points[1:], strict=True
+                ):
+                    u, v = orient_point((lr, lc), dr, dc, is_swapped=is_swapped)
                     if (u + ox, v + oy) != (gx, gy):
                         match = False
                         break
@@ -139,7 +148,7 @@ def part_b(text: str) -> str:
     local_known, target_local = all_local[:-1], all_local[-1]
     global_known = list(KNOWN_LIGHTS.values())
     is_swapped, dr, dc, ox, oy = get_transform(local_known, global_known)
-    u, v = orient_point(target_local, is_swapped, dr, dc)
+    u, v = orient_point(target_local, dr, dc, is_swapped=is_swapped)
     return f"{u + ox},{v + oy}"
 
 
