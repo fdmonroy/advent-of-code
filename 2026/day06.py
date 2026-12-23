@@ -2,11 +2,22 @@
 
 from collections import defaultdict, deque
 from collections.abc import Iterable
-from math import sqrt
+from itertools import product
+from math import isqrt
+from typing import NamedTuple
 
 import aocd
 
 Point = tuple[int, int]
+
+
+class Transform(NamedTuple):
+    is_swapped: bool
+    dr: int
+    dc: int
+    ox: int
+    oy: int
+
 
 TARGET_LIGHT: int = 2026
 KNOWN_LIGHTS: dict[int, Point] = {
@@ -39,40 +50,31 @@ def get_corners(adj: dict[int, set[int]]) -> set[int]:
     return corners
 
 
-def is_adjacent_corner(adj: dict[int, set[int]], a: int, b: int) -> bool:
-    return lights_distance(adj, a, b) < sqrt(len(adj))
-
-
-def lights_distance(adj: dict[int, set[int]], a: int, b: int) -> int:
-    if a == b:
-        return 0
-    dist_a: dict[int, int] = {a: 0}
-    dist_b: dict[int, int] = {b: 0}
-    queue: deque[tuple[int, bool]] = deque([(a, True), (b, False)])
+def bfs_distances(adj: dict[int, set[int]], start: int) -> dict[int, int]:
+    dist: dict[int, int] = {start: 0}
+    queue: deque[int] = deque([start])
     while queue:
-        id_, from_a = queue.popleft()
-        own = dist_a if from_a else dist_b
-        other = dist_b if from_a else dist_a
-        next_depth = own[id_] + 1
+        id_ = queue.popleft()
+        next_depth = dist[id_] + 1
         for neighbor in adj[id_]:
-            if neighbor in other:
-                return next_depth + other[neighbor]
-            if neighbor not in own:
-                own[neighbor] = next_depth
-                queue.append((neighbor, from_a))
-    raise ValueError("A cannot reach B")
+            if neighbor not in dist:
+                dist[neighbor] = next_depth
+                queue.append(neighbor)
+    return dist
 
 
 def local_coords(adj: dict[int, set[int]], ids: Iterable[int]) -> list[Point]:
-    size = int(sqrt(len(adj)))
+    size = isqrt(len(adj))
     corners = tuple(get_corners(adj))
     a = corners[0]
-    b = corners[1] if is_adjacent_corner(adj, a, corners[1]) else corners[2]
+    dist_a = bfs_distances(adj, a)
+    b = corners[1] if dist_a[corners[1]] < size else corners[2]
+    dist_b = bfs_distances(adj, b)
     points: list[Point] = []
     for id_ in ids:
-        dist_a, dist_b = lights_distance(adj, a, id_), lights_distance(adj, b, id_)
-        row = (dist_a + dist_b - (size - 1)) // 2
-        col = (dist_a - dist_b + (size - 1)) // 2
+        da, db = dist_a[id_], dist_b[id_]
+        row = (da + db - (size - 1)) // 2
+        col = (da - db + (size - 1)) // 2
         points.append((row, col))
     return points
 
@@ -84,39 +86,27 @@ def orient_point(point: Point, dr: int, dc: int, *, is_swapped: bool) -> Point:
     return row * dr, col * dc
 
 
-def get_transform(
-    local_points: list[Point], global_points: list[Point]
-) -> tuple[bool, int, int, int, int]:
+def get_transform(local_points: list[Point], global_points: list[Point]) -> Transform:
     if len(local_points) != len(global_points):
         raise ValueError(
             f"length of local_points ({len(local_points)}) "
             f"doesn't match length of global_points ({len(global_points)})"
         )
-    n = len(local_points)
-    if n < 1:
+    if not local_points:
         raise ValueError("Should provide at least 1 point")
-    matches: list[tuple[bool, int, int, int, int]] = []
-    options = [True, False]
-    for is_swapped in options:
-        for is_row_mirrored in options:
-            for is_col_mirrored in options:
-                x, y = global_points[0]
-                dr = -1 if is_row_mirrored else 1
-                dc = -1 if is_col_mirrored else 1
-                trow, tcol = orient_point(
-                    local_points[0], dr, dc, is_swapped=is_swapped
-                )
-                ox, oy = x - trow, y - tcol
-                match = True
-                for (lr, lc), (gx, gy) in zip(
-                    local_points[1:], global_points[1:], strict=True
-                ):
-                    u, v = orient_point((lr, lc), dr, dc, is_swapped=is_swapped)
-                    if (u + ox, v + oy) != (gx, gy):
-                        match = False
-                        break
-                if match:
-                    matches.append((is_swapped, dr, dc, ox, oy))
+    gx0, gy0 = global_points[0]
+    matches: list[Transform] = []
+    for is_swapped, dr, dc in product((True, False), (1, -1), (1, -1)):
+        u0, v0 = orient_point(local_points[0], dr, dc, is_swapped=is_swapped)
+        ox, oy = gx0 - u0, gy0 - v0
+        if all(
+            (u + ox, v + oy) == (gx, gy)
+            for (lr, lc), (gx, gy) in zip(
+                local_points[1:], global_points[1:], strict=True
+            )
+            for u, v in (orient_point((lr, lc), dr, dc, is_swapped=is_swapped),)
+        ):
+            matches.append(Transform(is_swapped, dr, dc, ox, oy))
     if len(matches) != 1:
         raise ValueError(f"Expected 1 matching orientation, got {len(matches)}")
     return matches[0]
@@ -125,9 +115,8 @@ def get_transform(
 def part_a(text: str) -> int:
     adj = setup(text)
     corners = get_corners(adj)
-    n = len(adj)
-    if n == 1:
-        return adj.keys()[0]
+    if len(adj) == 1:
+        return next(iter(adj))
     queue = deque(corners)
     freq: dict[int, int] = defaultdict(int)
     while queue:
@@ -139,7 +128,6 @@ def part_a(text: str) -> int:
                 queue.append(neighbor)
             freq[neighbor] += 1
     raise ValueError("No solution")
-    return -1
 
 
 def part_b(text: str) -> str:
@@ -147,9 +135,11 @@ def part_b(text: str) -> str:
     all_local = local_coords(adj, [*KNOWN_LIGHTS, TARGET_LIGHT])
     local_known, target_local = all_local[:-1], all_local[-1]
     global_known = list(KNOWN_LIGHTS.values())
-    is_swapped, dr, dc, ox, oy = get_transform(local_known, global_known)
-    u, v = orient_point(target_local, dr, dc, is_swapped=is_swapped)
-    return f"{u + ox},{v + oy}"
+    transform = get_transform(local_known, global_known)
+    u, v = orient_point(
+        target_local, transform.dr, transform.dc, is_swapped=transform.is_swapped
+    )
+    return f"{u + transform.ox},{v + transform.oy}"
 
 
 if __name__ == "__main__":
